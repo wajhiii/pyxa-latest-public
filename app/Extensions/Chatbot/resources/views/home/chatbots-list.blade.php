@@ -1,0 +1,173 @@
+{{-- Chatbots List --}}
+<div class="py-14">
+    <h2 class="mb-9">@lang('Active Chatbots')</h2>
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <template x-for="chatbot in chatbots.data.filter(c => c.id !== 'new_chatbot')" :key="chatbot.id">
+            <div>
+                <x-card size="md">
+                    <x-slot:head class="flex items-center justify-between gap-4 border-none px-5 py-[18px]">
+                        <figure>
+                            <img
+                                class="size-10 rounded-full object-cover object-center"
+                                width="40" height="40"
+                                :src="`${window.location.origin}/${chatbot.avatar}`"
+                                :alt="chatbot.title"
+                            />
+                        </figure>
+
+                        {{-- Dropdown: keep Alpine attributes on plain elements / component root --}}
+                        <x-dropdown.dropdown class:dropdown-dropdown="max-lg:end-0 max-lg:start-auto" anchor="end" :teleport="false">
+                            <x-slot:trigger class="size-10">
+                                <svg width="3" height="13" viewBox="0 0 3 13" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M3 11.5C3 12.3 2.3 13 1.5 13C0.7 13 0 12.3 0 11.5C0 10.7 0.7 10 1.5 10C2.3 10 3 10.7 3 11.5ZM3 6.5C3 7.3 2.3 8 1.5 8C0.7 8 0 7.3 0 6.5C0 5.7 0.7 5 1.5 5C2.3 5 3 5.7 3 6.5ZM3 1.5C3 2.3 2.3 3 1.5 3C0.7 3 0 2.3 0 1.5C0 0.7 0.7 0 1.5 0C2.3 0 3 0.7 3 1.5Z"/>
+                                </svg>
+                                <span class="sr-only">@lang('Chatbot Options')</span>
+                            </x-slot:trigger>
+
+                            <x-slot:dropdown class="min-w-[170px]">
+                                <ul class="py-1 text-xs font-medium">
+                                    <li>
+                                        <a href="#"
+                                           class="flex px-5 py-2 text-heading-foreground transition-colors hover:bg-heading-foreground/[3%]"
+                                           @click.prevent="setActiveChatbot(chatbot.id, 1, true); toggle('collapse')">
+                                            @lang('Edit')
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a href="#"
+                                           class="flex px-5 py-2 text-heading-foreground transition-colors hover:bg-heading-foreground/[3%]"
+                                           @click.prevent="setActiveChatbot(chatbot.id, 2, true); toggle('collapse')">
+                                            @lang('Customize')
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a href="#"
+                                           class="flex px-5 py-2 text-heading-foreground transition-colors hover:bg-heading-foreground/[3%]"
+                                           @click.prevent="setActiveChatbot(chatbot.id, 3); toggle('collapse')">
+                                            @lang('Train')
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a href="#"
+                                           class="flex px-5 py-2 text-heading-foreground transition-colors hover:bg-heading-foreground/[3%]"
+                                           @click.prevent="setActiveChatbot(chatbot.id, 4, true); toggle('collapse')">
+                                            @lang('Test & Embed')
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a href="#"
+                                           class="flex px-5 py-2 text-heading-foreground transition-colors hover:bg-heading-foreground/[3%]"
+                                           @click.prevent="setActiveChatbot(chatbot.id, 5, true); toggle('collapse')">
+                                            @lang('Channel')
+                                        </a>
+                                    </li>
+
+                                    {{-- Activation switch: keep Alpine on attributes of plain elements (not on Blade internals) --}}
+                                    <li :class="{ 'opacity-50': submittingData, 'pointer-events-none': submittingData }">
+                                        <x-forms.input
+                                            class="h-[18px] w-[34px] [background-size:0.625rem]"
+                                            class:label="py-2 px-5 flex-row-reverse justify-between text-xs font-medium text-heading-foreground hover:bg-heading-foreground/[3%]"
+                                            label="{{ __('Activate') }}"
+                                            type="checkbox"
+                                            switcher
+                                            x-model="chatbot.active"
+                                            @change="toggleChatbotActivation(chatbot.id)"
+                                            x-init="$el.closest('label')?.setAttribute('for', `active-chatbot-${chatbot.id}`)"
+                                        />
+                                    </li>
+
+                                    {{-- Delete --}}
+                                    <li :class="{ 'opacity-50': submittingData, 'pointer-events-none': submittingData }">
+                                        <form action="{{ route('dashboard.chatbot.delete') }}" @submit.prevent="deleteChatbot($event)">
+                                            <input type="hidden" :value="chatbot.id" name="id">
+                                            <x-button
+                                                class="w-full justify-between rounded-none px-5 py-2 text-start text-xs font-medium text-heading-foreground hover:translate-y-0"
+                                                variant="ghost" hover-variant="danger" type="submit"
+                                            >
+                                                @lang('Delete')
+                                                <x-tabler-trash class="size-4" aria-hidden="true" />
+                                            </x-button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </x-slot:dropdown>
+                        </x-dropdown.dropdown>
+                    </x-slot:head>
+
+                    <h3 class="mb-2.5" x-text="chatbot.title"></h3>
+
+                    <p
+                        class="mb-2.5 text-sm font-medium text-heading-foreground/50"
+                        x-data="{ diff: Math.floor((new Date() - new Date(chatbot.created_at)) / 1000) }"
+                        x-init="if (diff < 60) setInterval(() => diff = Math.floor((new Date() - new Date(chatbot.created_at)) / 1000), 1000)"
+                    >
+                        @lang('Created')
+                        <span
+                            x-text="
+                                diff < 60
+                                    ? diff + ' {{ __('seconds ago') }}'
+                                    : diff < 3600
+                                        ? (Math.floor(diff / 60) === 1
+                                            ? '1 {{ __('minute ago') }}'
+                                            : Math.floor(diff / 60) + ' {{ __('minutes ago') }}')
+                                        : diff < 86400
+                                            ? (Math.floor(diff / 3600) === 1
+                                                ? '1 {{ __('hour ago') }}'
+                                                : Math.floor(diff / 3600) + ' {{ __('hours ago') }}')
+                                            : (Math.floor(diff / 86400) === 1
+                                                ? '1 {{ __('day ago') }}'
+                                                : Math.floor(diff / 86400) + ' {{ __('days ago') }}')
+                            "
+                        ></span>
+                    </p>
+
+                    <div class="flex justify-between">
+                        <div
+                            class="inline-flex items-center gap-1.5 rounded-full border px-1.5 py-1 text-[12px] font-medium leading-none transition-all [&.lqd-active]:text-green-500 [&.lqd-passive]:bg-heading-foreground/5 [&.lqd-passive]:text-heading-foreground"
+                            x-bind:class="{ 'lqd-active': chatbot.active, 'lqd-passive': !chatbot.active }"
+                        >
+                            {{-- Icon wrapper: plain span (Alpine-visible) contains Blade component --}}
+                            <span x-show="chatbot.active" class="inline-flex items-center">
+                                <x-tabler-check class="size-4" />
+                            </span>
+
+                            {{-- Labels using x-show --}}
+                            <span class="inline-flex min-h-4 items-center" x-show="chatbot.active">
+                                @lang('Active')
+                            </span>
+
+                            <span class="inline-flex min-h-4 items-center" x-show="!chatbot.active">
+                                @lang('Passive')
+                            </span>
+                        </div>
+
+                        <div class="flex gap-1">
+                            <!-- Messenger -->
+                            <template x-if="chatbot?.channels?.some(c => c.channel === 'messenger')">
+                                <x-tabler-brand-messenger class="size-5" />
+                            </template>
+
+                            <!-- WhatsApp -->
+                            <template x-if="chatbot?.channels?.some(c => c.channel === 'whatsapp')">
+                                <x-tabler-brand-whatsapp class="size-5" />
+                            </template>
+
+                            <!-- Telegram -->
+                            <template x-if="chatbot?.channels?.some(c => c.channel === 'telegram')">
+                                <x-tabler-brand-telegram class="size-5" />
+                            </template>
+
+                            <!-- Website (always shown, same as your original) -->
+                            <x-tabler-world-upload class="size-5" />
+                        </div>
+                    </div>
+                </x-card>
+            </div>
+        </template>
+    </div>
+</div>

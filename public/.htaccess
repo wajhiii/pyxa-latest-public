@@ -1,0 +1,46 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# ===============================
+# Extra rules for Server-Sent Events (SSE)
+# ===============================
+
+<IfModule mod_headers.c>
+    Header set Cache-Control "no-cache, no-transform"
+    Header set Connection "keep-alive"
+    Header unset Content-Length
+    Header set X-Accel-Buffering "no"
+</IfModule>
+
+<IfModule mod_deflate.c>
+    # Disable gzip for SSE
+    SetEnvIfNoCase Content-Type ^text/event-stream$ no-gzip
+</IfModule>
+
+<IfModule mod_mime.c>
+    AddType text/event-stream .sse
+</IfModule>
+
+# LiteSpeed (common on cPanel) extra safety
+<IfModule LiteSpeed>
+    SetEnv no-gzip 1
+</IfModule>
